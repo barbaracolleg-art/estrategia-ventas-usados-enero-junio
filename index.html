@@ -1,0 +1,460 @@
+<title>Estrategia de Ventas por Sucursal — Usados</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #14171c;
+    --paper: #eef1f3;
+    --surface: #ffffff;
+    --text-secondary: #4b535c;
+    --muted: #838d96;
+    --line: rgba(20,23,28,0.13);
+    --accent: #c1552c;
+    --accent-soft: #f2ded2;
+    --good: #2f7d4f;
+    --good-soft: #dcede1;
+    --warning: #b8862c;
+    --warning-soft: #f2e6cf;
+    --critical: #a63a3a;
+    --critical-soft: #f3dcdc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --ink: #eef1f3; --paper: #0e1116; --surface: #171b21;
+      --text-secondary: #b7bfc7; --muted: #838d96; --line: rgba(238,241,243,0.14);
+      --accent: #e07a4a; --accent-soft: #3a2416;
+      --good: #4fae78; --good-soft: #16301f;
+      --warning: #d9a84a; --warning-soft: #3a2c10;
+      --critical: #d1615f; --critical-soft: #3a1616;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #eef1f3; --paper: #0e1116; --surface: #171b21;
+    --text-secondary: #b7bfc7; --muted: #838d96; --line: rgba(238,241,243,0.14);
+    --accent: #e07a4a; --accent-soft: #3a2416;
+    --good: #4fae78; --good-soft: #16301f;
+    --warning: #d9a84a; --warning-soft: #3a2c10;
+    --critical: #d1615f; --critical-soft: #3a1616;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num { font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  .sheet { max-width: 880px; margin: 0 auto; padding: 56px 28px 90px; }
+
+  .masthead { border-bottom: 3px solid var(--ink); padding-bottom: 20px; margin-bottom: 8px; }
+  .masthead .kicker { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .masthead h1 { font-size: 2.15rem; line-height: 1.12; margin: 0 0 10px; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+  .masthead .meta { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.82rem; color: var(--text-secondary); }
+  .masthead .meta b { color: var(--ink); font-weight: 600; }
+
+  .lede { font-size: 1.05rem; line-height: 1.6; color: var(--text-secondary); max-width: 66ch; margin: 24px 0 36px; }
+  .lede strong { color: var(--ink); }
+
+  .gauges { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-bottom: 44px; background: var(--surface); }
+  .gauge { padding: 16px 18px; border-left: 1px solid var(--line); }
+  .gauge:first-child { border-left: none; }
+  .gauge .g-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 8px; }
+  .gauge .g-value { font-size: 1.55rem; font-weight: 700; line-height: 1; }
+  .gauge .g-value.accent { color: var(--accent); }
+  .gauge .g-value.critical { color: var(--critical); }
+  .gauge .g-sub { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
+
+  section { margin: 46px 0; }
+  .eyebrow { display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+  .eyebrow .tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .eyebrow .rule { flex: 1; height: 1px; background: var(--line); }
+  h2.title { font-size: 1.3rem; font-weight: 700; margin: 0 0 14px; letter-spacing: -0.01em; }
+  p { line-height: 1.65; color: var(--text-secondary); max-width: 70ch; }
+  p.tight { max-width: none; }
+  strong { color: var(--ink); }
+
+  .axes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 20px 0 4px; }
+  .axis-card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+  .axis-card .a-num { font-size: 0.72rem; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+  .axis-card h3 { font-size: 0.94rem; margin: 0 0 6px; }
+  .axis-card p { font-size: 0.82rem; margin: 0; color: var(--text-secondary); }
+  .axis-card .formula { display: block; margin-top: 8px; font-size: 0.74rem; color: var(--muted); }
+
+  .archetype { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); margin-bottom: 14px; overflow: hidden; }
+  .archetype-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .dot.good { background: var(--good); } .dot.warning { background: var(--warning); } .dot.critical { background: var(--critical); } .dot.accent { background: var(--accent); }
+  .archetype-head h3 { font-size: 1.02rem; margin: 0; }
+  .archetype-head .count { margin-left: auto; font-size: 0.76rem; color: var(--muted); }
+  .archetype-body { padding: 16px 18px; }
+  .archetype-body p { margin: 0 0 12px; font-size: 0.92rem; }
+  .branch-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip { font-size: 0.76rem; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 5px 9px; }
+  .chip b { color: var(--ink); }
+  .chip .sub { color: var(--muted); }
+  .tactic { font-size: 0.88rem; padding: 10px 12px; background: var(--accent-soft); border-radius: 4px; color: var(--ink); }
+  .tactic b { color: var(--accent); }
+
+  .alert-box { border: 1px solid var(--critical); border-left: 3px solid var(--critical); border-radius: 4px; padding: 18px 20px; background: var(--critical-soft); }
+  .alert-box h3 { margin: 0 0 8px; font-size: 1rem; color: var(--critical); }
+  .alert-box p { color: var(--ink); font-size: 0.92rem; margin: 0 0 10px; }
+  .alert-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .alert-card { background: var(--surface); border-radius: 4px; padding: 10px 12px; font-size: 0.82rem; }
+  .alert-card b { display: block; font-size: 0.86rem; margin-bottom: 2px; }
+
+  .bars { display: flex; flex-direction: column; gap: 9px; margin: 18px 0 24px; }
+  .bar-row { display: grid; grid-template-columns: 190px 1fr 56px; align-items: center; gap: 10px; }
+  .bar-row .b-name { font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { height: 16px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 3px 0 0 3px; }
+  .bar-row .b-val { font-size: 0.8rem; font-weight: 700; text-align: right; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 6px; }
+  thead th { text-align: left; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--ink); }
+  thead th.num-col { text-align: right; }
+  tbody td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  tbody td.num-col { text-align: right; }
+  tbody tr:last-child td { border-bottom: none; }
+  .table-wrap { overflow-x: auto; }
+
+  .plan { list-style: none; margin: 0; padding: 0; counter-reset: plan; }
+  .plan li { counter-increment: plan; display: grid; grid-template-columns: 52px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .plan li:first-child { border-top: none; }
+  .plan li::before { content: counter(plan) ""; font-family: ui-monospace, monospace; font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+  .plan .plan-days { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px; }
+  .plan h4 { margin: 0 0 4px; font-size: 0.96rem; }
+  .plan p { margin: 0; font-size: 0.86rem; }
+
+  .footnote { margin-top: 50px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 0.78rem; color: var(--muted); line-height: 1.6; }
+  .footnote code { background: var(--line); padding: 1px 5px; border-radius: 3px; }
+
+  @media (max-width: 720px) {
+    .gauges, .axes, .alert-grid { grid-template-columns: 1fr 1fr; }
+    .bar-row { grid-template-columns: 120px 1fr 44px; }
+  }
+</style>
+
+<div class="sheet">
+
+  <div class="masthead">
+    <div class="kicker">Diagnóstico comercial · Red de sucursales Usados</div>
+    <h1>Estrategia de ventas por sucursal, construida desde los datos de Enero a Junio</h1>
+    <div class="meta">
+      <span><b>42</b> sucursales analizadas</span>
+      <span><b>6</b> meses (Ene–Jun 2026)</span>
+      <span>Fuentes: Ventas Usados, Resumen 2026, vendedores.xlsx</span>
+    </div>
+  </div>
+
+  <p class="lede">
+    Esta no es una plantilla genérica de "estrategia comercial": está armada mirando los números reales
+    de cada sucursal — cumplimiento de meta, conversión de leads digitales, dotación de vendedores y
+    abastecimiento de vehículos usados (VPP) — para decidir <strong>qué palanca tocar en cada local</strong>,
+    en vez de aplicar la misma receta a las 42.
+  </p>
+
+  <div class="gauges">
+    <div class="gauge">
+      <div class="g-label">Ventas vs. Meta (red)</div>
+      <div class="g-value num">8.045 <span style="font-size:1rem;color:var(--muted);">/ 9.937</span></div>
+      <div class="g-sub">unidades, Ene–Jun</div>
+    </div>
+    <div class="gauge">
+      <div class="g-label">Cumplimiento de red</div>
+      <div class="g-value num critical">81,0%</div>
+      <div class="g-sub">16 de 42 sucursales sobre 85%</div>
+    </div>
+    <div class="gauge">
+      <div class="g-label">Brecha total</div>
+      <div class="g-value num accent">1.892</div>
+      <div class="g-sub">unidades bajo meta</div>
+    </div>
+    <div class="gauge">
+      <div class="g-label">Concentración</div>
+      <div class="g-value num">55%</div>
+      <div class="g-sub">de la brecha está en solo 10 sucursales</div>
+    </div>
+  </div>
+
+  <section>
+    <div class="eyebrow"><span class="tag">Contexto</span><span class="rule"></span></div>
+    <h2 class="title">Lo que mueve la aguja en usados (y no en 0km)</h2>
+    <p>
+      En vehículos usados el margen no se define solo en el mesón de venta: se define antes, en la
+      <strong>toma de vehículos</strong> (VPP como % de la venta — cuánto del inventario se consigue por
+      tasación/parte de pago en vez de comprado a mayor costo), y después, en el
+      <strong>financiamiento</strong> (crédito como % de las ventas), que sostiene ticket y rentabilidad
+      por unidad. A eso se suma que cada sucursal vende con el <strong>inventario y el equipo que tiene
+      hoy</strong> — no hay una fábrica central que resuelva un mal mes. Por eso el diagnóstico separa
+      problemas de <em>demanda</em> (pocos leads), de <em>conversión</em> (leads que no cierran) y de
+      <em>capacidad</em> (poca dotación o poco inventario propio): la receta para cada uno es distinta.
+    </p>
+  </section>
+
+  <section>
+    <div class="eyebrow"><span class="tag">Diagnóstico temporal</span><span class="rule"></span></div>
+    <h2 class="title">Qué pasó mes a mes: la caída de Feb-Mar y una recuperación que no cierra la brecha</h2>
+    <p>
+      Enero parte fuerte —<strong>91,4%</strong> de cumplimiento— y luego la red se cae dos meses seguidos
+      hasta el peor punto del semestre en <strong>Marzo (72,2%)</strong>. Abril-Mayo-Junio recuperan terreno,
+      pero ninguno vuelve a tocar el nivel de enero: la red se estabiliza en un rango de
+      <strong>77%-86%</strong> de cumplimiento, no en el 90%+ con que arrancó el año.
+    </p>
+    <svg viewBox="0 0 780 150" style="width:100%;height:auto;display:block;margin:18px 0 8px;" xmlns="http://www.w3.org/2000/svg">
+      <line x1="40" y1="27.1" x2="740" y2="27.1" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3,3"/>
+      <text x="740" y="21" text-anchor="end" font-size="10" fill="var(--muted)">Meta = 100%</text>
+      <path d="M40,46.2 L180,78.0 L320,88.9 L460,78.4 L600,58.9 L740,69.3" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="40" cy="46.2" r="3.5" fill="var(--accent)"/>
+      <circle cx="180" cy="78.0" r="3.5" fill="var(--accent)"/>
+      <circle cx="320" cy="88.9" r="3.5" fill="var(--critical)"/>
+      <circle cx="460" cy="78.4" r="3.5" fill="var(--accent)"/>
+      <circle cx="600" cy="58.9" r="3.5" fill="var(--accent)"/>
+      <circle cx="740" cy="69.3" r="3.5" fill="var(--accent)"/>
+      <text x="40" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)" class="num">91,4%</text>
+      <text x="180" y="68" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)" class="num">77,1%</text>
+      <text x="320" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="var(--critical)" class="num">72,2%</text>
+      <text x="460" y="93" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)" class="num">76,9%</text>
+      <text x="600" y="49" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)" class="num">85,7%</text>
+      <text x="740" y="83" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)" class="num">81,0%</text>
+      <text x="40" y="140" text-anchor="middle" font-size="10" fill="var(--muted)">Ene</text>
+      <text x="180" y="140" text-anchor="middle" font-size="10" fill="var(--muted)">Feb</text>
+      <text x="320" y="140" text-anchor="middle" font-size="10" fill="var(--muted)">Mar</text>
+      <text x="460" y="140" text-anchor="middle" font-size="10" fill="var(--muted)">Abr</text>
+      <text x="600" y="140" text-anchor="middle" font-size="10" fill="var(--muted)">May</text>
+      <text x="740" y="140" text-anchor="middle" font-size="10" fill="var(--muted)">Jun</text>
+    </svg>
+    <p>
+      La meta mensual de la red también bajó después de enero (de 1.909 a un rango de 1.555-1.702), es
+      decir, ya se ajustó a un objetivo más realista — y aun así Marzo y Abril quedaron por debajo incluso
+      de esa meta más baja. La conversión digital de la red, en cambio, se mantuvo estable entre
+      <strong>4,25% y 4,81%</strong> todo el semestre (Enero incluido: 4,42%), así que la caída de
+      Feb-Mar no se explica por un embudo digital que empeoró en el agregado — el problema de conversión
+      está concentrado en sucursales puntuales (ver "Fuga de leads" abajo), no en toda la red a la vez.
+    </p>
+    <div class="tactic" style="margin-top:14px;">
+      <b>Dato clave:</b> el stock disponible hoy es más del doble del ritmo de venta actual. Eso descarta
+      un problema de abastecimiento — de hecho la toma de vehículos (VPP) subió de 17,9% de la venta en
+      Enero a 30,3% en Mayo, es decir entra más auto del que sale. La brecha de estos 6 meses no es "falta
+      de autos": es que el stock existente no se está convirtiendo en venta lo suficientemente rápido —
+      precio, exhibición y velocidad de cierre importan más ahora mismo que comprar más inventario.
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow"><span class="tag">Marco</span><span class="rule"></span></div>
+    <h2 class="title">Cuatro ejes de diagnóstico, por sucursal</h2>
+    <div class="axes">
+      <div class="axis-card">
+        <div class="a-num">01</div>
+        <h3>Cumplimiento de meta</h3>
+        <p>¿Vende lo que se le pidió?</p>
+        <span class="formula">Ventas totales ÷ Meta Venta</span>
+      </div>
+      <div class="axis-card">
+        <div class="a-num">02</div>
+        <h3>Conversión digital</h3>
+        <p>De los leads que le llegan, ¿cuántos cierra?</p>
+        <span class="formula">Ventas digitales ÷ Leads asignados</span>
+      </div>
+      <div class="axis-card">
+        <div class="a-num">03</div>
+        <h3>Dotación</h3>
+        <p>¿Su equipo de venta creció, se mantuvo o se achicó?</p>
+        <span class="formula">Vendedores disponibles, Ene vs. Jun</span>
+      </div>
+      <div class="axis-card">
+        <div class="a-num">04</div>
+        <h3>Abastecimiento y crédito</h3>
+        <p>¿De dónde saca el auto y cómo financia la venta?</p>
+        <span class="formula">%VPP y %Crédito</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow"><span class="tag">Segmentación</span><span class="rule"></span></div>
+    <h2 class="title">Cuatro arquetipos de sucursal</h2>
+    <p>Cruzando cumplimiento de meta con conversión digital aparecen cuatro grupos con problemas —y soluciones— distintas.</p>
+
+    <div class="archetype">
+      <div class="archetype-head"><span class="dot good"></span><h3>Estrella</h3><span class="count">meta cumplida + conversión sana</span></div>
+      <div class="archetype-body">
+        <div class="branch-list">
+          <span class="chip"><b>Los Angeles Industrias</b> <span class="sub">102% meta · 23% conv.</span></span>
+          <span class="chip"><b>Chillán Ecuador 768</b> <span class="sub">99% meta · 19% conv.</span></span>
+          <span class="chip"><b>Viña del Mar Limache</b> <span class="sub">98% meta · 74% conv.</span></span>
+          <span class="chip"><b>Talca San Miguel</b> <span class="sub">93% meta · 18% conv.</span></span>
+        </div>
+        <div class="tactic"><b>Táctica:</b> no tocar el proceso — documentarlo. Son la fuente de mejores prácticas (guion de venta, manejo de objeciones de tasación) para replicar en el resto de su zona. Proteger su dotación actual es más rentable que moverlos a cubrir otra sucursal.</div>
+      </div>
+    </div>
+
+    <div class="archetype">
+      <div class="archetype-head"><span class="dot warning"></span><h3>Motor sin combustible</h3><span class="count">convierten mejor que el promedio de la red (4,59%), pero con pocos leads</span></div>
+      <div class="archetype-body">
+        <div class="branch-list">
+          <span class="chip"><b>Alessandri 1880</b> <span class="sub">76% meta · 5,8% conv. · solo 771 leads</span></span>
+          <span class="chip"><b>Linares Leon Bustos</b> <span class="sub">76% meta · 5,7% conv. · 560 leads (el menor volumen de la red)</span></span>
+          <span class="chip"><b>Vega 21 de Mayo</b> <span class="sub">76% meta · 5,0% conv. · 1.695 leads</span></span>
+        </div>
+        <div class="tactic"><b>Táctica:</b> el problema no es el vendedor, es el volumen de oportunidades. Priorizar para estas sucursales presupuesto de marketing digital y más autos en tasación/toma de vehículos, no capacitación de venta — ya convierten mejor que el promedio de la red con lo poco que reciben.</div>
+      </div>
+    </div>
+
+    <div class="archetype">
+      <div class="archetype-head"><span class="dot critical"></span><h3>Fuga de leads</h3><span class="count">conversión bajo el promedio de la red (4,59%), con volumen suficiente para cerrar más</span></div>
+      <div class="archetype-body">
+        <div class="branch-list">
+          <span class="chip"><b>Autopark Departamental</b> <span class="sub">58% meta · 6.057 leads · solo 3,1% conv.</span></span>
+          <span class="chip"><b>Chacabuco 255</b> <span class="sub">61% meta · 1.053 leads · 2,1% conv. (la más baja de la red)</span></span>
+          <span class="chip"><b>Colón 8961</b> <span class="sub">71% meta · 2.157 leads · 3,1% conv.</span></span>
+          <span class="chip"><b>San Felipe Chacabuco 109</b> <span class="sub">66% meta · 1.129 leads · 2,5% conv.</span></span>
+        </div>
+        <div class="tactic"><b>Táctica:</b> aquí NO hay que comprar más leads — hay que arreglar el embudo: tiempo de primera respuesta, seguimiento y agenda de test-drive/tasación. Solo <strong>Autopark</strong> representa 282 de las 1.892 unidades de brecha total de la red; subir su conversión al nivel del promedio de red (4,59%) sumaría cerca de 88 ventas más en el semestre sin gastar un peso más en marketing.</div>
+      </div>
+    </div>
+
+    <div class="archetype">
+      <div class="archetype-head"><span class="dot accent"></span><h3>Oportunidad de escala</h3><span class="count">no es la peor conversión, pero mueve el volumen más grande de la red</span></div>
+      <div class="archetype-body">
+        <div class="branch-list">
+          <span class="chip"><b>Movicenter A. Vespucio</b> <span class="sub">85% meta · 8.643 leads (el mayor de la red) · 4,3% conv. (bajo el promedio de 4,59%)</span></span>
+        </div>
+        <div class="tactic"><b>Táctica:</b> Movicenter no está entre las peores en % de conversión, pero como recibe más leads que ninguna otra sucursal, cada punto de conversión vale más ahí que en cualquier otro local: llevarla del 4,3% al promedio de red (4,59%) agrega ~29 ventas en el semestre; llevarla al nivel de las mejores sucursales (7-8%) agrega más de 230.</div>
+      </div>
+    </div>
+
+    <div class="archetype">
+      <div class="archetype-head"><span class="dot accent"></span><h3>Riesgo estructural</h3><span class="count">meta baja + dotación cayendo — el mismo patrón que precedió a 3 cierres</span></div>
+      <div class="archetype-body">
+        <div class="branch-list">
+          <span class="chip"><b>Jose Alcalde Delano</b> <span class="sub">55% meta · vendedores 5→3</span></span>
+          <span class="chip"><b>Las Animas P.A. Cerda</b> <span class="sub">70% meta · vendedores 7→4</span></span>
+          <span class="chip"><b>Colón 8961</b> <span class="sub">71% meta · vendedores 7→5</span></span>
+        </div>
+        <div class="tactic"><b>Táctica:</b> decisión de gerencia zonal, no de marketing — ver alerta temprana abajo.</div>
+      </div>
+    </div>
+    <p style="font-size:0.76rem;color:var(--muted);margin-top:-4px;">Conversión digital calculada sobre los 6 meses (Enero-Junio). Promedio de red: 4,59%.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow"><span class="tag">Alerta temprana</span><span class="rule"></span></div>
+    <div class="alert-box">
+      <h3>El patrón que cerró 3 sucursales ya se repite en otras 2-3</h3>
+      <p>
+        <strong>Usados Castro P. Norte, La Florida V. Mackenna y La Serena Mall</strong> dejaron de operar
+        a mitad de año. Las tres mostraban, en los meses previos al cierre, la misma combinación:
+        cumplimiento de meta bajo <strong>y</strong> dotación de vendedores cayendo a la vez — no una
+        sucursal mala en un mes puntual, sino las dos señales deteriorándose juntas.
+      </p>
+      <p>Ese mismo patrón, hoy, aparece en:</p>
+      <div class="alert-grid">
+        <div class="alert-card"><b>Jose Alcalde Delano</b>55% de meta, y de 5 a 3 vendedores disponibles Ene→Jun.</div>
+        <div class="alert-card"><b>Las Animas P.A. Cerda</b>70% de meta, y de 7 a 4 vendedores disponibles Ene→Jun.</div>
+      </div>
+      <p style="margin-top:12px;">Antes de que la conversación sea "cerrar o no cerrar", vale la pena una intervención puntual: reforzar dotación o fusionar cobertura con la sucursal más cercana, y volver a medir en 60 días.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow"><span class="tag">Priorización</span><span class="rule"></span></div>
+    <h2 class="title">Las 10 sucursales que concentran la mitad de la brecha</h2>
+    <p>Ordenadas por unidades perdidas frente a meta, Ene–Jun. Arreglar estas 10 —de 42— cierra <strong>1.049 de las 1.892 unidades</strong> de brecha total de la red.</p>
+    <div class="bars">
+      <div class="bar-row"><span class="b-name">Autopark Departamental</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="b-val num">-282</span></div>
+      <div class="bar-row"><span class="b-name">Movicenter A. Vespucio</span><div class="bar-track"><div class="bar-fill" style="width:65.6%"></div></div><span class="b-val num">-185</span></div>
+      <div class="bar-row"><span class="b-name">Carshopping A. Vespucio</span><div class="bar-track"><div class="bar-fill" style="width:44.3%"></div></div><span class="b-val num">-125</span></div>
+      <div class="bar-row"><span class="b-name">Vega 21 de Mayo</span><div class="bar-track"><div class="bar-fill" style="width:29.1%"></div></div><span class="b-val num">-82</span></div>
+      <div class="bar-row"><span class="b-name">Clínica J. Alessandri</span><div class="bar-track"><div class="bar-fill" style="width:27.0%"></div></div><span class="b-val num">-76</span></div>
+      <div class="bar-row"><span class="b-name">Temuco Tolosa Caupolicán</span><div class="bar-track"><div class="bar-fill" style="width:23.8%"></div></div><span class="b-val num">-67</span></div>
+      <div class="bar-row"><span class="b-name">Colón 8961</span><div class="bar-track"><div class="bar-fill" style="width:22.7%"></div></div><span class="b-val num">-64</span></div>
+      <div class="bar-row"><span class="b-name">Los Cobres Vitacura</span><div class="bar-track"><div class="bar-fill" style="width:21.6%"></div></div><span class="b-val num">-61</span></div>
+      <div class="bar-row"><span class="b-name">Jose Alcalde Delano</span><div class="bar-track"><div class="bar-fill" style="width:19.5%"></div></div><span class="b-val num">-55</span></div>
+      <div class="bar-row"><span class="b-name">Las Animas P.A. Cerda</span><div class="bar-track"><div class="bar-fill" style="width:18.4%"></div></div><span class="b-val num">-52</span></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Sucursal</th><th class="num-col">Zona</th><th class="num-col">Ventas</th><th class="num-col">Meta</th><th class="num-col">Cumpl.</th><th class="num-col">Arquetipo</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Autopark Departamental</td><td class="num-col">Poniente</td><td class="num-col num">393</td><td class="num-col num">675</td><td class="num-col num">58,2%</td><td class="num-col">Fuga de leads</td></tr>
+          <tr><td>Movicenter A. Vespucio</td><td class="num-col">Oriente</td><td class="num-col num">1.010</td><td class="num-col num">1.195</td><td class="num-col num">84,5%</td><td class="num-col">Oportunidad de escala</td></tr>
+          <tr><td>Carshopping A. Vespucio</td><td class="num-col">Poniente</td><td class="num-col num">490</td><td class="num-col num">615</td><td class="num-col num">79,7%</td><td class="num-col">A revisar</td></tr>
+          <tr><td>Vega 21 de Mayo</td><td class="num-col">Concepción</td><td class="num-col num">254</td><td class="num-col num">336</td><td class="num-col num">75,6%</td><td class="num-col">A revisar</td></tr>
+          <tr><td>Clínica J. Alessandri</td><td class="num-col">Concepción</td><td class="num-col num">242</td><td class="num-col num">318</td><td class="num-col num">76,1%</td><td class="num-col">A revisar</td></tr>
+          <tr><td>Temuco Tolosa Caupolicán</td><td class="num-col">Temuco-Los Ángeles</td><td class="num-col num">236</td><td class="num-col num">303</td><td class="num-col num">77,9%</td><td class="num-col">A revisar</td></tr>
+          <tr><td>Colón 8961</td><td class="num-col">Concepción</td><td class="num-col num">154</td><td class="num-col num">218</td><td class="num-col num">70,6%</td><td class="num-col">Riesgo estructural</td></tr>
+          <tr><td>Los Cobres Vitacura</td><td class="num-col">Oriente</td><td class="num-col num">123</td><td class="num-col num">184</td><td class="num-col num">66,8%</td><td class="num-col">A revisar</td></tr>
+          <tr><td>Jose Alcalde Delano</td><td class="num-col">Oriente</td><td class="num-col num">66</td><td class="num-col num">121</td><td class="num-col num">54,5%</td><td class="num-col">Riesgo estructural</td></tr>
+          <tr><td>Las Animas P.A. Cerda</td><td class="num-col">Sur</td><td class="num-col num">120</td><td class="num-col num">172</td><td class="num-col num">69,8%</td><td class="num-col">Riesgo estructural</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow"><span class="tag">Ejecución</span><span class="rule"></span></div>
+    <h2 class="title">Plan de acción</h2>
+    <ol class="plan">
+      <li>
+        <div>
+          <div class="plan-days">Días 1–30</div>
+          <h4>Frenar la fuga de leads en las 2 sucursales más grandes</h4>
+          <p>Auditoría de embudo digital en <strong>Autopark</strong> y <strong>Movicenter</strong>: tiempo de primera respuesta, quién atiende el lead, y por qué de 14.700 leads combinados solo 558 terminaron en venta (3,8%, bajo el 4,59% de la red). Meta: llevar a ambas al promedio de red en 30 días, y evaluar por qué las mejores sucursales llegan a 7-8%.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <div class="plan-days">Días 1–30</div>
+          <h4>Intervenir las 2 sucursales en riesgo estructural</h4>
+          <p>Reforzar dotación o cubrir con vendedor itinerante en <strong>Jose Alcalde Delano</strong> y <strong>Las Animas</strong> antes de que repitan la trayectoria de las 3 sucursales cerradas. Revisar en 60 días.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <div class="plan-days">Días 30–60</div>
+          <h4>Redirigir inventario y presupuesto de marketing hacia las sucursales "motor sin combustible"</h4>
+          <p><strong>Alessandri 1880</strong>, <strong>Linares Leon Bustos</strong> y <strong>Vega 21 de Mayo</strong>: más autos en tasación/toma de vehículos y más leads, no más capacitación — ya convierten mejor que el promedio de la red.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <div class="plan-days">Días 30–60</div>
+          <h4>Documentar y replicar el proceso de las sucursales estrella</h4>
+          <p>Tomar el guion comercial de <strong>Los Angeles Industrias</strong> y <strong>Viña del Mar Limache</strong> (alta conversión + meta cumplida) y llevarlo como capacitación a su misma zona.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <div class="plan-days">Días 60–90</div>
+          <h4>Revisar abastecimiento (%VPP) en las sucursales con menor toma de vehículos</h4>
+          <p>Sucursales con %VPP bajo (ej. Chacabuco 255 ~1%, Colón 8961 ~16%) dependen más de compra externa de inventario, con peor margen — evaluar meta de tasaciones por sucursal usando los datos ya disponibles en <code>Resumen 2026.xlsx</code>.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <div class="plan-days">Días 60–90</div>
+          <h4>Re-medir los 4 ejes y mover sucursales de arquetipo</h4>
+          <p>Repetir el diagnóstico con los datos de Julio–Agosto. El objetivo no es un reporte estático: es ver sucursales moverse de "fuga de leads" o "riesgo estructural" hacia "estrella".</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <div class="footnote">
+    Construido a partir de <code>Ventas Usados Enero a Junio..xlsx</code>, <code>Resumen 2026.xlsx</code>
+    (corrección de Ventas Cerradas/Total Ventas/VPP) y <code>vendedores.xlsx</code> (Vendedores
+    Disponibles, ya sin cuenta de sistema ni jefes de sucursal). Meta Venta no fue modificada por la
+    corrección de Resumen 2026. Las 3 sucursales cerradas a mitad de año (Castro P. Norte, La Florida V.
+    Mackenna, La Serena Mall) se excluyeron de la tabla de brecha porque ya no tienen meta vigente en los
+    últimos meses. Ver el reporte operativo completo (filtros por mes, por sucursal y gráficos de
+    tendencia) para el detalle mes a mes de cada cifra usada aquí.
+  </div>
+
+</div>
